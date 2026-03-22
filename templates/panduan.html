@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block page_title %}Panduan Aplikasi{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-book me-2"></i>Panduan Penggunaan Aplikasi Penilaian Kinerja 360°</h5>
+                    <a href="{{ url_for('download_panduan_pdf') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-download me-2"></i>Download Panduan PDF
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="lead">Selamat datang di Sistem Penilaian Kinerja 360° YPPK. Panduan ini akan membantu Anda menggunakan aplikasi dengan mudah.</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Panduan Lengkap:</strong> Untuk panduan lengkap dalam format PDF, klik tombol "Download Panduan PDF" di atas.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Untuk Semua User -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Fungsi:</strong> Halaman utama yang menampilkan ringkasan informasi penting.</p>
+                <p><strong>Isi:</strong></p>
+                <ul>
+                    <li>Periode penilaian yang sedang aktif</li>
+                    <li>Statistik penilaian (total pegawai, total penilaian)</li>
+                    <li>Informasi akun Anda</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-star me-2"></i>Penilaian Saya</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Fungsi:</strong> Melihat penilaian yang Anda terima dari orang lain.</p>
+                <p><strong>Isi:</strong></p>
+                <ul>
+                    <li>Daftar penilaian yang diterima</li>
+                    <li>Breakdown per kriteria</li>
+                    <li>Siapa yang menilai (atasan, rekan, bawahan)</li>
+                    <li>Komentar dari penilai</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-edit me-2"></i>Beri Penilaian</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Fungsi:</strong> Memberikan penilaian kepada pegawai lain.</p>
+                <p><strong>Cara Menggunakan:</strong></p>
+                <ol>
+                    <li>Pilih pegawai yang akan dinilai</li>
+                    <li>Pilih jenis penilai (atasan/rekan/bawahan/diri sendiri)</li>
+                    <li>Isi nilai untuk setiap kriteria (skala 1-5)</li>
+                    <li>Tambahkan komentar (opsional)</li>
+                    <li>Klik "Simpan Penilaian"</li>
+                </ol>
+                <p><strong>Riwayat:</strong> Lihat penilaian yang sudah Anda berikan</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Laporan</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Fungsi:</strong> Melihat laporan penilaian kinerja.</p>
+                <p><strong>Untuk Pegawai:</strong></p>
+                <ul>
+                    <li>Melihat laporan penilaian diri sendiri</li>
+                    <li>Rata-rata nilai dan total penilaian</li>
+                    <li>Detail breakdown per kriteria dan penilai</li>
+                    <li>Download PDF laporan pribadi</li>
+                </ul>
+                <p><strong>Untuk Admin:</strong></p>
+                <ul>
+                    <li>Melihat laporan semua pegawai</li>
+                    <li>Filter berdasarkan unit kerja dan jabatan</li>
+                    <li>Chart distribusi nilai dan performa</li>
+                    <li>Export Excel/PDF untuk semua data</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Untuk Admin -->
+{% if session.role == 'admin' %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-user-shield me-2"></i>Panduan Khusus Admin</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-users me-2"></i>Kelola Pegawai</h6>
+                        <ul>
+                            <li><strong>Tambah:</strong> Klik "Tambah Pegawai", isi form, simpan</li>
+                            <li><strong>Edit:</strong> Klik tombol edit (✏️), ubah data, simpan</li>
+                            <li><strong>Hapus:</strong> Klik tombol hapus (🗑️), konfirmasi</li>
+                            <li><strong>Catatan:</strong> Tidak bisa hapus admin atau pegawai yang sudah ada penilaian</li>
+                        </ul>
+
+                        <h6 class="mt-3"><i class="fas fa-building me-2"></i>Kelola Unit Kerja</h6>
+                        <ul>
+                            <li>Tambah, edit, hapus unit kerja</li>
+                            <li>Set status aktif/non-aktif</li>
+                            <li>Tidak bisa hapus jika masih digunakan pegawai</li>
+                        </ul>
+
+                        <h6 class="mt-3"><i class="fas fa-user-tie me-2"></i>Kelola Jabatan</h6>
+                        <ul>
+                            <li>Tambah, edit, hapus jabatan</li>
+                            <li>Set level jabatan</li>
+                            <li>Tidak bisa hapus jika masih digunakan pegawai</li>
+                        </ul>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-calendar me-2"></i>Kelola Periode</h6>
+                        <ul>
+                            <li><strong>Buat Periode:</strong> Tentukan nama, tahun, tanggal mulai-selesai</li>
+                            <li><strong>Aktifkan:</strong> Klik toggle untuk aktifkan periode</li>
+                            <li><strong>Catatan:</strong> Hanya 1 periode yang bisa aktif</li>
+                            <li>Tidak bisa hapus periode yang sudah ada penilaian</li>
+                        </ul>
+
+                        <h6 class="mt-3"><i class="fas fa-list me-2"></i>Kelola Kriteria</h6>
+                        <ul>
+                            <li>Tambah kriteria penilaian baru</li>
+                            <li>Set kategori (kompetensi/kinerja/sikap)</li>
+                            <li>Set bobot kriteria</li>
+                            <li>Tidak bisa hapus jika sudah digunakan</li>
+                        </ul>
+
+                        <h6 class="mt-3"><i class="fas fa-database me-2"></i>Backup & Restore</h6>
+                        <ul>
+                            <li><strong>Backup:</strong> Klik "Buat Backup Sekarang"</li>
+                            <li><strong>Download:</strong> Klik tombol download pada backup</li>
+                            <li><strong>Restore:</strong> Upload file backup, konfirmasi</li>
+                            <li><strong>Penting:</strong> Backup otomatis dibuat sebelum restore</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Metode 360 Derajat -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-sync-alt me-2"></i>Tentang Metode Penilaian 360°</h5>
+            </div>
+            <div class="card-body">
+                <p class="lead">Metode 360° adalah pendekatan penilaian kinerja yang komprehensif dengan mengumpulkan feedback dari berbagai perspektif.</p>
+                
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <i class="fas fa-arrow-up fa-3x text-primary mb-2"></i>
+                            <h6>Penilaian Atasan</h6>
+                            <p class="small">Supervisor menilai bawahan</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <i class="fas fa-arrows-alt-h fa-3x text-success mb-2"></i>
+                            <h6>Penilaian Rekan</h6>
+                            <p class="small">Kolega setingkat saling menilai</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <i class="fas fa-arrow-down fa-3x text-warning mb-2"></i>
+                            <h6>Penilaian Bawahan</h6>
+                            <p class="small">Bawahan menilai atasan</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 bg-light rounded">
+                            <i class="fas fa-user fa-3x text-danger mb-2"></i>
+                            <h6>Penilaian Diri</h6>
+                            <p class="small">Self-assessment</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <h6>Keuntungan Metode 360°:</h6>
+                    <ul>
+                        <li>Penilaian lebih objektif dan komprehensif</li>
+                        <li>Mengurangi bias dari satu perspektif saja</li>
+                        <li>Memberikan gambaran lengkap tentang kinerja pegawai</li>
+                        <li>Meningkatkan kesadaran diri (self-awareness)</li>
+                        <li>Mendorong pengembangan diri yang lebih baik</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tips & FAQ -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Tips Penggunaan</h6>
+            </div>
+            <div class="card-body">
+                <ul>
+                    <li>Berikan penilaian secara objektif dan jujur</li>
+                    <li>Gunakan komentar untuk memberikan feedback konstruktif</li>
+                    <li>Lakukan penilaian secara berkala sesuai periode</li>
+                    <li>Jangan menunda penilaian hingga akhir periode</li>
+                    <li>Simpan bukti/catatan untuk mendukung penilaian</li>
+                    <li>Diskusikan hasil penilaian dengan yang bersangkutan</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0"><i class="fas fa-question-circle me-2"></i>FAQ (Pertanyaan Umum)</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Q: Berapa skala penilaian?</strong><br>
+                A: Skala 1-5 (1=Sangat Kurang, 5=Sangat Baik)</p>
+
+                <p><strong>Q: Apakah penilaian bisa diubah?</strong><br>
+                A: Ya, penilaian bisa diubah selama periode masih aktif</p>
+
+                <p><strong>Q: Apakah penilaian anonim?</strong><br>
+                A: Tidak, sistem mencatat siapa yang menilai</p>
+
+                <p><strong>Q: Berapa minimal penilaian yang harus diterima?</strong><br>
+                A: Minimal 3 penilaian untuk hasil yang valid</p>
+
+                <p><strong>Q: Bagaimana jika lupa password?</strong><br>
+                A: Hubungi admin untuk reset password</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kontak Support -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-headset me-2"></i>Butuh Bantuan?</h6>
+            </div>
+            <div class="card-body">
+                <p>Jika Anda mengalami kesulitan atau memiliki pertanyaan, silakan hubungi:</p>
+                <ul>
+                    <li><strong>Admin Sistem:</strong> Administrator YPPK</li>
+                    <li><strong>Email:</strong> admin@yppk.org (contoh)</li>
+                    <li><strong>Telepon:</strong> (0967) xxx-xxxx (contoh)</li>
+                </ul>
+                <p class="mb-0"><em>Atau hubungi bagian IT/SDM untuk bantuan teknis.</em></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

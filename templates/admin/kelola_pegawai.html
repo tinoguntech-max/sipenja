@@ -1,0 +1,606 @@
+{% extends "base.html" %}
+
+{% block page_title %}Kelola Pegawai{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Kelola Pegawai</h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPegawaiModal">
+                    <i class="fas fa-plus me-2"></i>Tambah Pegawai
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Username</th>
+                                <th>Unit Kerja</th>
+                                <th>Jabatan</th>
+                                <th>Role</th>
+                                <th>MFA</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in pegawai %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ user.nama }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>{{ user.unit_kerja }}</td>
+                                <td>{{ user.jabatan }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if user.role == 'admin' else 'warning' if user.role == 'operator' else 'primary' }}">
+                                        {{ 'Admin' if user.role == 'admin' else 'Operator' if user.role == 'operator' else 'Pegawai' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if user.mfa_enabled %}
+                                    <span class="badge bg-success" title="MFA Aktif">
+                                        <i class="fas fa-check-circle"></i> Aktif
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary" title="MFA Tidak Aktif">
+                                        <i class="fas fa-times-circle"></i> Tidak Aktif
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editPegawai({{ user.id }})" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    {% if user.mfa_enabled %}
+                                    <button class="btn btn-sm btn-outline-warning" onclick="resetMFA({{ user.id }}, '{{ user.nama }}')" title="Reset MFA">
+                                        <i class="fas fa-shield-alt"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if user.role != 'admin' %}
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deletePegawai({{ user.id }}, '{{ user.nama }}')" title="Hapus">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Pegawai Modal -->
+<div class="modal fade" id="addPegawaiModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Pegawai Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="/add-pegawai">
+                    <!-- Data Identitas -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="fas fa-id-card me-2"></i>Data Identitas
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">NIP/NIPY</label>
+                            <input type="text" class="form-control" name="nip" placeholder="Nomor Induk Pegawai">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="nama" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tempat Lahir</label>
+                            <input type="text" class="form-control" name="tempat_lahir" placeholder="Kota kelahiran">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tanggal Lahir</label>
+                            <input type="date" class="form-control" name="tgl_lahir">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Jenis Kelamin</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="add_jk_l" value="L">
+                                <label class="form-check-label" for="add_jk_l">Laki-laki</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="add_jk_p" value="P">
+                                <label class="form-check-label" for="add_jk_p">Perempuan</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Kontak -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-address-book me-2"></i>Data Kontak
+                    </h6>
+                    <div class="mb-3">
+                        <label class="form-label">Alamat</label>
+                        <textarea class="form-control" name="alamat" rows="2" placeholder="Alamat lengkap"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" placeholder="email@example.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">No. Handphone</label>
+                            <input type="text" class="form-control" name="no_handphone" placeholder="08xxxxxxxxxx">
+                        </div>
+                    </div>
+
+                    <!-- Data Login -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-key me-2"></i>Data Login & Akses
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="username" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Password <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" required>
+                            <small class="text-muted">Min. 8 karakter, huruf besar, kecil, dan angka</small>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" name="role" required>
+                            <option value="pegawai">Pegawai</option>
+                            <option value="operator">Operator Unit</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <small class="text-muted">Operator hanya bisa kelola pegawai di unit kerjanya</small>
+                    </div>
+
+                    <!-- Data Organisasi -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-building me-2"></i>Data Organisasi
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Unit Kerja <span class="text-danger">*</span></label>
+                            <select class="form-select" name="unit_kerja" required>
+                                <option value="">Pilih Unit Kerja</option>
+                                {% for unit in unit_kerja_list %}
+                                <option value="{{ unit.nama_unit }}">{{ unit.nama_unit }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Jabatan <span class="text-danger">*</span></label>
+                            <select class="form-select" name="jabatan" required>
+                                <option value="">Pilih Jabatan</option>
+                                {% for jab in jabatan_list %}
+                                <option value="{{ jab.nama_jabatan }}">{{ jab.nama_jabatan }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Atasan Langsung</label>
+                            <select class="form-select" name="atasan_id">
+                                <option value="">Tidak Ada Atasan</option>
+                                {% for atasan in atasan_list %}
+                                <option value="{{ atasan.id }}">{{ atasan.nama }} ({{ atasan.jabatan }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Untuk hierarki penilaian</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Instansi Induk</label>
+                            <input type="text" class="form-control" name="instansi_induk" placeholder="Nama instansi induk">
+                        </div>
+                    </div>
+
+                    <!-- Data Kepegawaian -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-briefcase me-2"></i>Data Kepegawaian
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status Kepegawaian</label>
+                            <select class="form-select" name="status_kepegawaian">
+                                <option value="">Pilih Status</option>
+                                <option value="PNS">PNS</option>
+                                <option value="PPPK">PPPK</option>
+                                <option value="Tetap Yayasan">Tetap Yayasan</option>
+                                <option value="Kontrak">Kontrak</option>
+                                <option value="Honorer">Honorer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Pendidikan Terakhir</label>
+                            <input type="text" class="form-control" name="pendidikan" placeholder="Contoh: S1 Pendidikan">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Pangkat Lama</label>
+                            <input type="text" class="form-control" name="pangkat_lama" placeholder="Contoh: Penata">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Golongan Lama</label>
+                            <input type="text" class="form-control" name="golongan_lama" placeholder="Contoh: III/c">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">TMT Lama</label>
+                            <input type="date" class="form-control" name="tmt_lama">
+                            <small class="text-muted">Terhitung Mulai Tanggal</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Masa Kerja Golongan</label>
+                            <input type="text" class="form-control" name="masa_kerja_gol" placeholder="Contoh: 3 tahun">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Gaji Pokok</label>
+                            <input type="number" class="form-control" name="gaji_pokok" placeholder="0" step="1000">
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Pegawai Modal -->
+<div class="modal fade" id="editPegawaiModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Pegawai</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" id="editPegawaiForm">
+                    <input type="hidden" id="edit_pegawai_id" name="id">
+                    
+                    <!-- Data Identitas -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="fas fa-id-card me-2"></i>Data Identitas
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">NIP/NIPY</label>
+                            <input type="text" class="form-control" id="edit_nip" name="nip" placeholder="Nomor Induk Pegawai">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_nama" name="nama" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tempat Lahir</label>
+                            <input type="text" class="form-control" id="edit_tempat_lahir" name="tempat_lahir" placeholder="Kota kelahiran">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tanggal Lahir</label>
+                            <input type="date" class="form-control" id="edit_tgl_lahir" name="tgl_lahir">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Jenis Kelamin</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="edit_jk_l" value="L">
+                                <label class="form-check-label" for="edit_jk_l">Laki-laki</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="jenis_kelamin" id="edit_jk_p" value="P">
+                                <label class="form-check-label" for="edit_jk_p">Perempuan</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Kontak -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-address-book me-2"></i>Data Kontak
+                    </h6>
+                    <div class="mb-3">
+                        <label class="form-label">Alamat</label>
+                        <textarea class="form-control" id="edit_alamat" name="alamat" rows="2" placeholder="Alamat lengkap"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="edit_email" name="email" placeholder="email@example.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">No. Handphone</label>
+                            <input type="text" class="form-control" id="edit_no_handphone" name="no_handphone" placeholder="08xxxxxxxxxx">
+                        </div>
+                    </div>
+
+                    <!-- Data Login -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-key me-2"></i>Data Login & Akses
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_username" name="username" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="edit_password" name="password">
+                            <small class="text-muted">Kosongkan jika tidak ingin mengubah</small>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" id="edit_role" name="role" required>
+                            <option value="pegawai">Pegawai</option>
+                            <option value="operator">Operator Unit</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <small class="text-muted">Operator hanya bisa kelola pegawai di unit kerjanya</small>
+                    </div>
+
+                    <!-- Data Organisasi -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-building me-2"></i>Data Organisasi
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Unit Kerja <span class="text-danger">*</span></label>
+                            <select class="form-select" id="edit_unit_kerja" name="unit_kerja" required>
+                                <option value="">Pilih Unit Kerja</option>
+                                {% for unit in unit_kerja_list %}
+                                <option value="{{ unit.nama_unit }}">{{ unit.nama_unit }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Jabatan <span class="text-danger">*</span></label>
+                            <select class="form-select" id="edit_jabatan" name="jabatan" required>
+                                <option value="">Pilih Jabatan</option>
+                                {% for jab in jabatan_list %}
+                                <option value="{{ jab.nama_jabatan }}">{{ jab.nama_jabatan }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Atasan Langsung</label>
+                            <select class="form-select" id="edit_atasan_id" name="atasan_id">
+                                <option value="">Tidak Ada Atasan</option>
+                                {% for atasan in atasan_list %}
+                                <option value="{{ atasan.id }}">{{ atasan.nama }} ({{ atasan.jabatan }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Untuk hierarki penilaian</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Instansi Induk</label>
+                            <input type="text" class="form-control" id="edit_instansi_induk" name="instansi_induk" placeholder="Nama instansi induk">
+                        </div>
+                    </div>
+
+                    <!-- Data Kepegawaian -->
+                    <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                        <i class="fas fa-briefcase me-2"></i>Data Kepegawaian
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status Kepegawaian</label>
+                            <select class="form-select" id="edit_status_kepegawaian" name="status_kepegawaian">
+                                <option value="">Pilih Status</option>
+                                <option value="PNS">PNS</option>
+                                <option value="PPPK">PPPK</option>
+                                <option value="Tetap Yayasan">Tetap Yayasan</option>
+                                <option value="Kontrak">Kontrak</option>
+                                <option value="Honorer">Honorer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Pendidikan Terakhir</label>
+                            <input type="text" class="form-control" id="edit_pendidikan" name="pendidikan" placeholder="Contoh: S1 Pendidikan">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Pangkat Lama</label>
+                            <input type="text" class="form-control" id="edit_pangkat_lama" name="pangkat_lama" placeholder="Contoh: Penata">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Golongan Lama</label>
+                            <input type="text" class="form-control" id="edit_golongan_lama" name="golongan_lama" placeholder="Contoh: III/c">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">TMT Lama</label>
+                            <input type="date" class="form-control" id="edit_tmt_lama" name="tmt_lama">
+                            <small class="text-muted">Terhitung Mulai Tanggal</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Masa Kerja Golongan</label>
+                            <input type="text" class="form-control" id="edit_masa_kerja_gol" name="masa_kerja_gol" placeholder="Contoh: 3 tahun">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Gaji Pokok</label>
+                            <input type="number" class="form-control" id="edit_gaji_pokok" name="gaji_pokok" placeholder="0" step="1000">
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Update
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deletePegawaiModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus pegawai <strong id="delete_pegawai_name"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Pegawai yang sudah terlibat dalam penilaian tidak dapat dihapus!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="deletePegawaiForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reset MFA Confirmation Modal -->
+<div class="modal fade" id="resetMFAModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">
+                    <i class="fas fa-shield-alt me-2"></i>Konfirmasi Reset MFA
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin mereset MFA untuk <strong id="reset_mfa_name"></strong>?</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Informasi:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>MFA user akan dinonaktifkan</li>
+                        <li>User harus setup MFA kembali saat login berikutnya</li>
+                        <li>User tidak akan bisa login tanpa setup MFA terlebih dahulu</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="resetMFAForm" style="display: inline;">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-redo me-2"></i>Reset MFA
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Edit Pegawai Function
+function editPegawai(id) {
+    fetch(`/get-pegawai/${id}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                const data = result.data;
+                
+                // Data Identitas
+                document.getElementById('edit_pegawai_id').value = data.id;
+                document.getElementById('edit_nip').value = data.nip || '';
+                document.getElementById('edit_nama').value = data.nama;
+                document.getElementById('edit_tempat_lahir').value = data.tempat_lahir || '';
+                document.getElementById('edit_tgl_lahir').value = data.tgl_lahir || '';
+                
+                // Jenis Kelamin
+                if (data.jenis_kelamin === 'L') {
+                    document.getElementById('edit_jk_l').checked = true;
+                } else if (data.jenis_kelamin === 'P') {
+                    document.getElementById('edit_jk_p').checked = true;
+                }
+                
+                // Data Kontak
+                document.getElementById('edit_alamat').value = data.alamat || '';
+                document.getElementById('edit_email').value = data.email || '';
+                document.getElementById('edit_no_handphone').value = data.no_handphone || '';
+                
+                // Data Login
+                document.getElementById('edit_username').value = data.username;
+                document.getElementById('edit_password').value = '';
+                document.getElementById('edit_role').value = data.role;
+                
+                // Data Organisasi
+                document.getElementById('edit_unit_kerja').value = data.unit_kerja;
+                document.getElementById('edit_jabatan').value = data.jabatan;
+                document.getElementById('edit_atasan_id').value = data.atasan_id || '';
+                document.getElementById('edit_instansi_induk').value = data.instansi_induk || '';
+                
+                // Data Kepegawaian
+                document.getElementById('edit_status_kepegawaian').value = data.status_kepegawaian || '';
+                document.getElementById('edit_pendidikan').value = data.pendidikan || '';
+                document.getElementById('edit_pangkat_lama').value = data.pangkat_lama || '';
+                document.getElementById('edit_golongan_lama').value = data.golongan_lama || '';
+                document.getElementById('edit_tmt_lama').value = data.tmt_lama || '';
+                document.getElementById('edit_masa_kerja_gol').value = data.masa_kerja_gol || '';
+                document.getElementById('edit_gaji_pokok').value = data.gaji_pokok || '';
+                
+                document.getElementById('editPegawaiForm').action = `/update-pegawai/${data.id}`;
+                
+                var editModal = new bootstrap.Modal(document.getElementById('editPegawaiModal'));
+                editModal.show();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat mengambil data pegawai');
+        });
+}
+
+// Delete Pegawai Function
+function deletePegawai(id, nama) {
+    document.getElementById('delete_pegawai_name').textContent = nama;
+    document.getElementById('deletePegawaiForm').action = `/delete-pegawai/${id}`;
+    
+    var deleteModal = new bootstrap.Modal(document.getElementById('deletePegawaiModal'));
+    deleteModal.show();
+}
+
+// Reset MFA Function
+function resetMFA(id, nama) {
+    document.getElementById('reset_mfa_name').textContent = nama;
+    document.getElementById('resetMFAForm').action = `/admin/reset-mfa/${id}`;
+    
+    var resetModal = new bootstrap.Modal(document.getElementById('resetMFAModal'));
+    resetModal.show();
+}
+</script>
+{% endblock %}

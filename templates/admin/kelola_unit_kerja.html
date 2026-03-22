@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block page_title %}Kelola Unit Kerja{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-building me-2"></i>Kelola Unit Kerja</h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUnitKerjaModal">
+                    <i class="fas fa-plus me-2"></i>Tambah Unit Kerja
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Unit Kerja</th>
+                                <th>Kode Unit</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for unit in unit_kerja_list %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ unit.nama_unit }}</td>
+                                <td>{{ unit.kode_unit or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if unit.aktif else 'secondary' }}">
+                                        {{ 'Aktif' if unit.aktif else 'Nonaktif' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editUnitKerja({{ unit.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteUnitKerja({{ unit.id }}, '{{ unit.nama_unit }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Unit Kerja Modal -->
+<div class="modal fade" id="addUnitKerjaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Unit Kerja Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="/add-unit-kerja">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Unit Kerja</label>
+                        <input type="text" class="form-control" name="nama_unit" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kode Unit (Opsional)</label>
+                        <input type="text" class="form-control" name="kode_unit">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Unit Kerja Modal -->
+<div class="modal fade" id="editUnitKerjaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Unit Kerja</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" id="editUnitKerjaForm">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Unit Kerja</label>
+                        <input type="text" class="form-control" id="edit_nama_unit" name="nama_unit" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kode Unit (Opsional)</label>
+                        <input type="text" class="form-control" id="edit_kode_unit" name="kode_unit">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="edit_aktif" name="aktif" required>
+                            <option value="true">Aktif</option>
+                            <option value="false">Nonaktif</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteUnitKerjaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus unit kerja <strong id="delete_unit_name"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Unit kerja yang masih digunakan tidak dapat dihapus!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="deleteUnitKerjaForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editUnitKerja(id) {
+    fetch(`/get-unit-kerja/${id}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                const data = result.data;
+                document.getElementById('edit_nama_unit').value = data.nama_unit;
+                document.getElementById('edit_kode_unit').value = data.kode_unit;
+                document.getElementById('edit_aktif').value = data.aktif ? 'true' : 'false';
+                
+                document.getElementById('editUnitKerjaForm').action = `/update-unit-kerja/${data.id}`;
+                
+                var editModal = new bootstrap.Modal(document.getElementById('editUnitKerjaModal'));
+                editModal.show();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat mengambil data unit kerja');
+        });
+}
+
+function deleteUnitKerja(id, nama) {
+    document.getElementById('delete_unit_name').textContent = nama;
+    document.getElementById('deleteUnitKerjaForm').action = `/delete-unit-kerja/${id}`;
+    
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteUnitKerjaModal'));
+    deleteModal.show();
+}
+</script>
+{% endblock %}

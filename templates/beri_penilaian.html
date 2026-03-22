@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block page_title %}Beri Penilaian{% endblock %}
+
+{% block content %}
+{% if not periode_aktif %}
+<div class="alert alert-warning">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    Tidak ada periode penilaian yang aktif saat ini.
+</div>
+{% else %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Form Penilaian Kinerja 360°</h5>
+                <small class="text-muted">Periode: {{ periode_aktif.nama_periode }}</small>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('submit_penilaian') }}" id="penilaianForm">
+                    <input type="hidden" name="periode_id" value="{{ periode_aktif.id }}">
+                    
+                    <!-- Pilih Yang Dinilai -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="yang_dinilai_id" class="form-label">Pilih Yang Dinilai</label>
+                            <select class="form-select" name="yang_dinilai_id" id="yang_dinilai_id" required>
+                                <option value="">-- Pilih Pegawai --</option>
+                                {% for pegawai in yang_bisa_dinilai %}
+                                <option value="{{ pegawai.id }}" data-jabatan="{{ pegawai.jabatan }}">
+                                    {{ pegawai.nama }} - {{ pegawai.jabatan }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="jenis_penilai" class="form-label">Jenis Penilaian</label>
+                            <select class="form-select" name="jenis_penilai" id="jenis_penilai" required>
+                                <option value="">-- Pilih Jenis --</option>
+                                <option value="atasan">Penilaian Atasan</option>
+                                <option value="rekan">Penilaian Rekan Kerja</option>
+                                <option value="bawahan">Penilaian Bawahan</option>
+                                <option value="diri_sendiri">Penilaian Diri Sendiri</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Kriteria Penilaian (akan dimuat secara dinamis) -->
+                    <div id="kriteria-section" style="display: none;">
+                        <h6 class="mb-3">Kriteria Penilaian</h6>
+                        <div class="alert alert-info">
+                            <strong>Skala Penilaian:</strong><br>
+                            1 = Sangat Kurang | 2 = Kurang | 3 = Cukup | 4 = Baik | 5 = Sangat Baik
+                        </div>
+
+                        <div id="kriteria-container">
+                            <!-- Kriteria akan dimuat di sini -->
+                        </div>
+
+                        <div class="text-end mt-3">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Simpan Penilaian
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Riwayat Penilaian -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Riwayat Penilaian Saya</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Yang Dinilai</th>
+                                <th>Jenis Penilaian</th>
+                                <th>Tanggal</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if riwayat_penilaian %}
+                                {% for riwayat in riwayat_penilaian %}
+                                <tr>
+                                    <td>{{ riwayat.yang_dinilai.nama }} - {{ riwayat.yang_dinilai.jabatan }}</td>
+                                    <td>
+                                        {% if riwayat.jenis_penilai == 'atasan' %}
+                                            <span class="badge bg-warning">Penilaian Atasan</span>
+                                        {% elif riwayat.jenis_penilai == 'rekan' %}
+                                            <span class="badge bg-primary">Penilaian Rekan</span>
+                                        {% elif riwayat.jenis_penilai == 'bawahan' %}
+                                            <span class="badge bg-info">Penilaian Bawahan</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Penilaian Diri Sendiri</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ riwayat.tanggal.strftime('%d %b %Y') }}</td>
+                                    <td><span class="badge bg-success">Selesai</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                onclick="lihatDetail({{ riwayat.yang_dinilai.id }}, '{{ riwayat.jenis_penilai }}')">
+                                            <i class="fas fa-eye"></i> Lihat
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Belum ada riwayat penilaian
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const yangDinilaiSelect = document.getElementById('yang_dinilai_id');
+    const jenisPenilaiSelect = document.getElementById('jenis_penilai');
+    const kriteriaSection = document.getElementById('kriteria-section');
+    const kriteriaContainer = document.getElementById('kriteria-container');
+    
+    let currentKriteria = [];
+    
+    // Load kriteria when pegawai is selected
+    yangDinilaiSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const jabatan = selectedOption.getAttribute('data-jabatan');
+        
+        if (jabatan) {
+            loadKriteria(jabatan);
+        } else {
+            kriteriaContainer.innerHTML = '';
+            kriteriaSection.style.display = 'none';
+        }
+    });
+    
+    jenisPenilaiSelect.addEventListener('change', toggleKriteriaSection);
+    
+    function loadKriteria(jabatan) {
+        // Show loading
+        kriteriaContainer.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Memuat kriteria...</p></div>';
+        
+        fetch(`/get-kriteria-by-jabatan/${encodeURIComponent(jabatan)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentKriteria = data.kriteria;
+                    renderKriteria(data.kriteria);
+                    toggleKriteriaSection();
+                } else {
+                    kriteriaContainer.innerHTML = '<div class="alert alert-danger">Error: ' + data.message + '</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                kriteriaContainer.innerHTML = '<div class="alert alert-danger">Terjadi kesalahan saat memuat kriteria</div>';
+            });
+    }
+    
+    function renderKriteria(kriteriaList) {
+        if (kriteriaList.length === 0) {
+            kriteriaContainer.innerHTML = '<div class="alert alert-warning">Belum ada kriteria untuk jabatan ini</div>';
+            return;
+        }
+        
+        // Group by kategori
+        const grouped = {
+            'kompetensi': [],
+            'kinerja': [],
+            'sikap': []
+        };
+        
+        kriteriaList.forEach(k => {
+            if (grouped[k.kategori]) {
+                grouped[k.kategori].push(k);
+            }
+        });
+        
+        let html = '';
+        
+        for (const [kategori, items] of Object.entries(grouped)) {
+            if (items.length > 0) {
+                html += `
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="mb-0 text-capitalize">${kategori}</h6>
+                        </div>
+                        <div class="card-body">
+                `;
+                
+                items.forEach(kriteria => {
+                    html += `
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">${kriteria.nama_kriteria}</label>
+                                ${kriteria.deskripsi ? `<small class="text-muted d-block">${kriteria.deskripsi}</small>` : ''}
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select" name="nilai_${kriteria.id}" required>
+                                    <option value="">-- Pilih Nilai --</option>
+                                    <option value="1">1 - Sangat Kurang</option>
+                                    <option value="2">2 - Kurang</option>
+                                    <option value="3">3 - Cukup</option>
+                                    <option value="4">4 - Baik</option>
+                                    <option value="5">5 - Sangat Baik</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <textarea class="form-control" name="komentar_${kriteria.id}" 
+                                        placeholder="Komentar (opsional)" rows="2"></textarea>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        kriteriaContainer.innerHTML = html;
+    }
+    
+    function toggleKriteriaSection() {
+        if (yangDinilaiSelect.value && jenisPenilaiSelect.value && currentKriteria.length > 0) {
+            kriteriaSection.style.display = 'block';
+        } else {
+            kriteriaSection.style.display = 'none';
+        }
+    }
+    
+    // Form validation
+    document.getElementById('penilaianForm').addEventListener('submit', function(e) {
+        const nilaiSelects = document.querySelectorAll('select[name^="nilai_"]');
+        let allFilled = true;
+        
+        nilaiSelects.forEach(select => {
+            if (!select.value) {
+                allFilled = false;
+                select.classList.add('is-invalid');
+            } else {
+                select.classList.remove('is-invalid');
+            }
+        });
+        
+        if (!allFilled) {
+            e.preventDefault();
+            alert('Mohon lengkapi semua penilaian!');
+        }
+    });
+});
+
+function lihatDetail(yangDinilaiId, jenisPenilai) {
+    // Redirect ke halaman detail penilaian
+    window.location.href = `/detail-penilaian/${yangDinilaiId}/${jenisPenilai}`;
+}
+</script>
+{% endblock %}

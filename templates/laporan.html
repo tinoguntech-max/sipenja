@@ -1,0 +1,644 @@
+{% extends "base.html" %}
+
+{% block page_title %}Laporan Penilaian{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Laporan Penilaian Kinerja 360°</h5>
+                {% if periode_aktif %}
+                <small class="text-muted">Periode: {{ periode_aktif.nama_periode }}</small>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if not periode_aktif %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Tidak ada periode penilaian yang aktif saat ini.
+                </div>
+                {% else %}
+
+                {% if not is_admin %}
+                <!-- Info untuk Pegawai -->
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Anda melihat laporan penilaian untuk diri Anda sendiri.
+                </div>
+                {% endif %}
+
+                <!-- Filter Section - Hanya untuk Admin -->
+                {% if is_admin %}
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <label for="filterUnit" class="form-label">Filter Unit Kerja</label>
+                        <select class="form-select" id="filterUnit">
+                            <option value="">Semua Unit</option>
+                            {% for unit in unit_kerja_list %}
+                            <option value="{{ unit.nama_unit }}">{{ unit.nama_unit }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filterJabatan" class="form-label">Filter Jabatan</label>
+                        <select class="form-select" id="filterJabatan">
+                            <option value="">Semua Jabatan</option>
+                            {% for jabatan in jabatan_list %}
+                            <option value="{{ jabatan.nama_jabatan }}">{{ jabatan.nama_jabatan }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sortBy" class="form-label">Urutkan Berdasarkan</label>
+                        <select class="form-select" id="sortBy">
+                            <option value="nama">Nama</option>
+                            <option value="rata_rata">Rata-rata Nilai</option>
+                            <option value="jumlah_penilaian">Jumlah Penilaian</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end gap-2">
+                        <button class="btn btn-primary" onclick="applyFilter()">
+                            <i class="fas fa-filter me-2"></i>Filter
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetFilter()">
+                            <i class="fas fa-redo me-2"></i>Reset
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Summary Statistics -->
+                <div class="row mb-4">
+                    {% if is_admin %}
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ laporan_data|length }}</h4>
+                                <small>Total Pegawai</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4 id="avg-all">-</h4>
+                                <small>Rata-rata Keseluruhan</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h4 id="highest-performer">-</h4>
+                                <small>Performer Terbaik</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4 id="completion-rate">-</h4>
+                                <small>Tingkat Kelengkapan</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Summary untuk Pegawai -->
+                    {% if laporan_data|length > 0 %}
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ laporan_data[0].rata_rata }}</h4>
+                                <small>Rata-rata Nilai Anda</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4>{{ laporan_data[0].jumlah_penilaian }}</h4>
+                                <small>Total Penilaian</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4>
+                                    {% if laporan_data[0].jumlah_penilaian >= 3 %}
+                                        Lengkap
+                                    {% elif laporan_data[0].jumlah_penilaian > 0 %}
+                                        Parsial
+                                    {% else %}
+                                        Belum Ada
+                                    {% endif %}
+                                </h4>
+                                <small>Status Penilaian</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                </div>
+
+                <!-- Charts - Hanya untuk Admin -->
+                {% if is_admin %}
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Distribusi Nilai</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="distribusiChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Performa per Unit Kerja</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="unitChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Data Table -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            {% if is_admin %}
+                            Detail Laporan
+                            {% else %}
+                            Laporan Penilaian Anda
+                            {% endif %}
+                        </h6>
+                        <div>
+                            {% if is_admin %}
+                            <button class="btn btn-success btn-sm" onclick="exportToExcel()">
+                                <i class="fas fa-file-excel me-1"></i>Excel
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="exportToPDF()">
+                                <i class="fas fa-file-pdf me-1"></i>PDF
+                            </button>
+                            {% else %}
+                            <a href="/export-individual-pdf/{{ laporan_data[0].id if laporan_data|length > 0 else '#' }}" 
+                               class="btn btn-danger btn-sm"
+                               {% if laporan_data|length == 0 %}disabled{% endif %}>
+                                <i class="fas fa-file-pdf me-1"></i>Download PDF
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover" id="laporanTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nama Pegawai</th>
+                                        <th>Jabatan</th>
+                                        <th>Unit Kerja</th>
+                                        <th>Rata-rata Nilai</th>
+                                        <th>Jumlah Penilaian</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in laporan_data %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <span class="text-white small">{{ item.nama[:2].upper() }}</span>
+                                                </div>
+                                                {{ item.nama }}
+                                            </div>
+                                        </td>
+                                        <td>{{ item.jabatan }}</td>
+                                        <td>{{ item.unit_kerja }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-2 fw-bold 
+                                                    {% if item.rata_rata >= 4 %}text-success
+                                                    {% elif item.rata_rata >= 3 %}text-warning
+                                                    {% else %}text-danger{% endif %}">
+                                                    {{ item.rata_rata }}
+                                                </span>
+                                                <div class="progress" style="width: 60px; height: 8px;">
+                                                    <div class="progress-bar 
+                                                        {% if item.rata_rata >= 4 %}bg-success
+                                                        {% elif item.rata_rata >= 3 %}bg-warning
+                                                        {% else %}bg-danger{% endif %}" 
+                                                        style="width: {{ (item.rata_rata / 5) * 100 }}%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">{{ item.jumlah_penilaian }}</span>
+                                        </td>
+                                        <td>
+                                            {% if item.jumlah_penilaian >= 3 %}
+                                                <span class="badge bg-success">Lengkap</span>
+                                            {% elif item.jumlah_penilaian > 0 %}
+                                                <span class="badge bg-warning">Parsial</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Belum Ada</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    onclick="viewDetail({{ item.id }}, '{{ item.nama }}')">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <a href="/export-individual-pdf/{{ item.id }}" 
+                                               class="btn btn-sm btn-outline-success">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detail Penilaian</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detailContent">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if laporan_data and is_admin %}
+    const laporanData = {{ laporan_data | tojson }};
+    
+    // Calculate overall statistics
+    const totalNilai = laporanData.reduce((sum, item) => sum + item.rata_rata, 0);
+    const avgAll = (totalNilai / laporanData.length).toFixed(1);
+    const highestPerformer = laporanData.reduce((max, item) => 
+        item.rata_rata > max.rata_rata ? item : max, laporanData[0]);
+    const completionRate = Math.round((laporanData.filter(item => 
+        item.jumlah_penilaian >= 3).length / laporanData.length) * 100);
+    
+    document.getElementById('avg-all').textContent = avgAll;
+    document.getElementById('highest-performer').textContent = highestPerformer.nama;
+    document.getElementById('completion-rate').textContent = completionRate + '%';
+    
+    // Distribusi Chart
+    const distribusi = {
+        'Sangat Baik (4.5-5.0)': laporanData.filter(item => item.rata_rata >= 4.5).length,
+        'Baik (3.5-4.4)': laporanData.filter(item => item.rata_rata >= 3.5 && item.rata_rata < 4.5).length,
+        'Cukup (2.5-3.4)': laporanData.filter(item => item.rata_rata >= 2.5 && item.rata_rata < 3.5).length,
+        'Kurang (<2.5)': laporanData.filter(item => item.rata_rata < 2.5).length
+    };
+    
+    const ctx1 = document.getElementById('distribusiChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'pie',
+        data: {
+            labels: Object.keys(distribusi),
+            datasets: [{
+                data: Object.values(distribusi),
+                backgroundColor: ['#28a745', '#007bff', '#ffc107', '#dc3545'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+    
+    // Unit Chart
+    const unitData = {};
+    laporanData.forEach(item => {
+        if (!unitData[item.unit_kerja]) {
+            unitData[item.unit_kerja] = [];
+        }
+        unitData[item.unit_kerja].push(item.rata_rata);
+    });
+    
+    const unitLabels = Object.keys(unitData);
+    const unitAvg = unitLabels.map(unit => {
+        const values = unitData[unit];
+        return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+    });
+    
+    const ctx2 = document.getElementById('unitChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: unitLabels,
+            datasets: [{
+                label: 'Rata-rata Nilai',
+                data: unitAvg,
+                backgroundColor: '#007bff',
+                borderColor: '#0056b3',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 5
+                }
+            }
+        }
+    });
+    {% endif %}
+});
+
+function applyFilter() {
+    const unit = document.getElementById('filterUnit').value.toLowerCase();
+    const jabatan = document.getElementById('filterJabatan').value.toLowerCase();
+    const sortBy = document.getElementById('sortBy').value;
+    
+    const table = document.getElementById('laporanTable');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    
+    // Filter rows
+    rows.forEach(row => {
+        const unitKerja = row.cells[3].textContent.toLowerCase();
+        const jabatanCell = row.cells[2].textContent.toLowerCase();
+        
+        const matchUnit = !unit || unitKerja.includes(unit);
+        const matchJabatan = !jabatan || jabatanCell.includes(jabatan);
+        
+        if (matchUnit && matchJabatan) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    
+    // Sort visible rows
+    const visibleRows = rows.filter(row => row.style.display !== 'none');
+    
+    visibleRows.sort((a, b) => {
+        let aVal, bVal;
+        
+        if (sortBy === 'nama') {
+            aVal = a.cells[1].textContent.trim();
+            bVal = b.cells[1].textContent.trim();
+            return aVal.localeCompare(bVal);
+        } else if (sortBy === 'rata_rata') {
+            aVal = parseFloat(a.cells[4].querySelector('.fw-bold').textContent);
+            bVal = parseFloat(b.cells[4].querySelector('.fw-bold').textContent);
+            return bVal - aVal; // Descending
+        } else if (sortBy === 'jumlah_penilaian') {
+            aVal = parseInt(a.cells[5].querySelector('.badge').textContent);
+            bVal = parseInt(b.cells[5].querySelector('.badge').textContent);
+            return bVal - aVal; // Descending
+        }
+        return 0;
+    });
+    
+    // Re-append sorted rows
+    visibleRows.forEach(row => tbody.appendChild(row));
+    
+    // Update row numbers
+    let visibleIndex = 1;
+    rows.forEach(row => {
+        if (row.style.display !== 'none') {
+            row.cells[0].textContent = visibleIndex++;
+        }
+    });
+}
+
+function resetFilter() {
+    // Reset select values
+    document.getElementById('filterUnit').value = '';
+    document.getElementById('filterJabatan').value = '';
+    document.getElementById('sortBy').value = 'nama';
+    
+    // Show all rows and reset numbering
+    const table = document.getElementById('laporanTable');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    
+    rows.forEach((row, index) => {
+        row.style.display = '';
+        row.cells[0].textContent = index + 1;
+    });
+    
+    // Apply default sort (by nama)
+    applyFilter();
+}
+
+function viewDetail(userId, nama) {
+    document.getElementById('detailContent').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p class="mt-2">Memuat detail untuk ${nama}...</p>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+    modal.show();
+    
+    // Fetch detail from server
+    fetch(`/detail-laporan/${userId}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                const data = result.data;
+                
+                let html = `
+                    <div class="mb-4">
+                        <h5 class="text-primary">${data.nama}</h5>
+                        <p class="mb-1"><strong>Jabatan:</strong> ${data.jabatan}</p>
+                        <p class="mb-1"><strong>Unit Kerja:</strong> ${data.unit_kerja}</p>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h3>${data.rata_rata_keseluruhan}</h3>
+                                        <small>Rata-rata Keseluruhan</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h3>${data.total_penilaian}</h3>
+                                        <small>Total Penilaian</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h6 class="mb-3">Breakdown per Jenis Penilai</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Jenis Penilai</th>
+                                    <th class="text-center">Rata-rata</th>
+                                    <th class="text-center">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                const jenisLabels = {
+                    'atasan': 'Atasan',
+                    'rekan': 'Rekan',
+                    'bawahan': 'Bawahan',
+                    'diri_sendiri': 'Diri Sendiri'
+                };
+                
+                if (data.breakdown_penilai.length > 0) {
+                    data.breakdown_penilai.forEach(item => {
+                        const colorClass = item.rata_rata >= 4 ? 'text-success' : 
+                                         item.rata_rata >= 3 ? 'text-warning' : 'text-danger';
+                        html += `
+                            <tr>
+                                <td><i class="fas fa-user me-2"></i>${jenisLabels[item.jenis_penilai]}</td>
+                                <td class="text-center ${colorClass}"><strong>${item.rata_rata}</strong></td>
+                                <td class="text-center"><span class="badge bg-info">${item.jumlah}</span></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Belum ada penilaian</td>
+                        </tr>
+                    `;
+                }
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h6 class="mb-3">Breakdown per Kriteria</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Kriteria</th>
+                                    <th>Kategori</th>
+                                    <th class="text-center">Rata-rata</th>
+                                    <th class="text-center">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                if (data.breakdown_kriteria.length > 0) {
+                    data.breakdown_kriteria.forEach(item => {
+                        const colorClass = item.rata_rata >= 4 ? 'text-success' : 
+                                         item.rata_rata >= 3 ? 'text-warning' : 'text-danger';
+                        const badgeClass = item.kategori === 'kompetensi' ? 'bg-primary' :
+                                         item.kategori === 'kinerja' ? 'bg-success' : 'bg-info';
+                        html += `
+                            <tr>
+                                <td>${item.nama_kriteria}</td>
+                                <td><span class="badge ${badgeClass}">${item.kategori}</span></td>
+                                <td class="text-center ${colorClass}"><strong>${item.rata_rata}</strong></td>
+                                <td class="text-center"><span class="badge bg-info">${item.jumlah}</span></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Belum ada penilaian</td>
+                        </tr>
+                    `;
+                }
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                document.getElementById('detailContent').innerHTML = html;
+            } else {
+                document.getElementById('detailContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        ${result.message}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('detailContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Terjadi kesalahan saat memuat data.
+                </div>
+            `;
+            console.error('Error:', error);
+        });
+}
+
+function exportToExcel() {
+    // Show loading indicator
+    const btn = event.target.closest('button');
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Membuat Excel...';
+    
+    // Trigger download
+    window.location.href = '/export-excel';
+    
+    // Reset button after delay
+    setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }, 2000);
+}
+
+function exportToPDF() {
+    // Show loading indicator
+    const btn = event.target.closest('button');
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Membuat PDF...';
+    
+    // Trigger download
+    window.location.href = '/export-pdf';
+    
+    // Reset button after delay
+    setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }, 2000);
+}
+</script>
+{% endblock %}

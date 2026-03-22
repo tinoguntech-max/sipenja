@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block page_title %}Detail Penilaian{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0"><i class="fas fa-eye me-2"></i>Detail Penilaian</h5>
+                    <small class="text-muted">Periode: {{ periode_aktif.nama_periode }}</small>
+                </div>
+                <a href="{{ url_for('beri_penilaian') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Kembali
+                </a>
+            </div>
+            <div class="card-body">
+                <!-- Info Penilaian -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Informasi Penilaian</h6>
+                                <p class="mb-1"><strong>Yang Dinilai:</strong> {{ yang_dinilai.nama }}</p>
+                                <p class="mb-1"><strong>Jabatan:</strong> {{ yang_dinilai.jabatan }}</p>
+                                <p class="mb-1"><strong>Unit Kerja:</strong> {{ yang_dinilai.unit_kerja }}</p>
+                                <p class="mb-0">
+                                    <strong>Jenis Penilaian:</strong> 
+                                    {% if jenis_penilai == 'atasan' %}
+                                        <span class="badge bg-warning">Penilaian Atasan</span>
+                                    {% elif jenis_penilai == 'rekan' %}
+                                        <span class="badge bg-primary">Penilaian Rekan</span>
+                                    {% elif jenis_penilai == 'bawahan' %}
+                                        <span class="badge bg-info">Penilaian Bawahan</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Penilaian Diri Sendiri</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Statistik Penilaian</h6>
+                                <p class="mb-1"><strong>Total Kriteria:</strong> {{ penilaian_detail|length }}</p>
+                                <p class="mb-1"><strong>Rata-rata Nilai:</strong> 
+                                    {% set total_nilai = penilaian_detail | sum(attribute='0.nilai') %}
+                                    {% set rata_rata = (total_nilai / penilaian_detail|length) | round(1) %}
+                                    <span class="badge bg-primary">{{ rata_rata }}</span>
+                                </p>
+                                <p class="mb-0"><strong>Tanggal Penilaian:</strong> 
+                                    {{ penilaian_detail[0][0].created_at.strftime('%d %B %Y') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail Penilaian per Kategori -->
+                {% for kategori in ['kompetensi', 'kinerja', 'sikap'] %}
+                {% set kategori_data = penilaian_detail | selectattr('1.kategori', 'equalto', kategori) | list %}
+                {% if kategori_data %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0 text-capitalize">
+                            <i class="fas fa-{% if kategori == 'kompetensi' %}graduation-cap{% elif kategori == 'kinerja' %}chart-line{% else %}heart{% endif %} me-2"></i>
+                            {{ kategori }}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Kriteria</th>
+                                        <th width="100">Nilai</th>
+                                        <th width="150">Rating</th>
+                                        <th>Komentar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for penilaian, kriteria in kategori_data %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ kriteria.nama_kriteria }}</strong>
+                                            {% if kriteria.deskripsi %}
+                                            <br><small class="text-muted">{{ kriteria.deskripsi }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-{% if penilaian.nilai >= 4 %}success{% elif penilaian.nilai >= 3 %}warning{% else %}danger{% endif %} fs-6">
+                                                {{ penilaian.nilai }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar bg-{% if penilaian.nilai >= 4 %}success{% elif penilaian.nilai >= 3 %}warning{% else %}danger{% endif %}" 
+                                                     style="width: {{ (penilaian.nilai / 5) * 100 }}%">
+                                                    {% if penilaian.nilai == 5 %}Sangat Baik
+                                                    {% elif penilaian.nilai == 4 %}Baik
+                                                    {% elif penilaian.nilai == 3 %}Cukup
+                                                    {% elif penilaian.nilai == 2 %}Kurang
+                                                    {% else %}Sangat Kurang{% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if penilaian.komentar %}
+                                                <small>{{ penilaian.komentar }}</small>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+
+                <!-- Action Buttons -->
+                <div class="text-end mt-4">
+                    <button class="btn btn-success" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Print Detail
+                    </button>
+                    <a href="{{ url_for('beri_penilaian') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Beri Penilaian Lain
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Print styling
+window.addEventListener('beforeprint', function() {
+    document.body.classList.add('printing');
+});
+
+window.addEventListener('afterprint', function() {
+    document.body.classList.remove('printing');
+});
+</script>
+
+<style>
+@media print {
+    .btn, .card-header .btn {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000 !important;
+        box-shadow: none !important;
+    }
+    
+    .progress {
+        border: 1px solid #ccc;
+    }
+}
+</style>
+{% endblock %}

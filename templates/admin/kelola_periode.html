@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block page_title %}Kelola Periode{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>Kelola Periode Penilaian</h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPeriodeModal">
+                    <i class="fas fa-plus me-2"></i>Tambah Periode
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Periode</th>
+                                <th>Tahun</th>
+                                <th>Tanggal Mulai</th>
+                                <th>Tanggal Selesai</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in periode %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ p.nama_periode }}</td>
+                                <td>{{ p.tahun }}</td>
+                                <td>{{ p.tanggal_mulai.strftime('%d/%m/%Y') }}</td>
+                                <td>{{ p.tanggal_selesai.strftime('%d/%m/%Y') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if p.status == 'aktif' else 'secondary' }}">
+                                        {{ p.status|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editPeriode({{ p.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deletePeriode({{ p.id }}, '{{ p.nama_periode }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    <form method="POST" action="/toggle-periode/{{ p.id }}" style="display: inline;">
+                                        {% if p.status == 'aktif' %}
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('Tutup periode ini?')">
+                                            <i class="fas fa-pause"></i> Tutup
+                                        </button>
+                                        {% else %}
+                                        <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Aktifkan periode ini?')">
+                                            <i class="fas fa-play"></i> Aktifkan
+                                        </button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Periode Modal -->
+<div class="modal fade" id="addPeriodeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Periode Penilaian</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="/add-periode">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Periode</label>
+                        <input type="text" class="form-control" name="nama_periode" placeholder="Contoh: Penilaian Semester 1 - 2025" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tahun</label>
+                        <input type="number" class="form-control" name="tahun" value="2025" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" name="tanggal_mulai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tanggal Selesai</label>
+                        <input type="date" class="form-control" name="tanggal_selesai" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Edit Periode Modal -->
+<div class="modal fade" id="editPeriodeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="editPeriodeForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Periode Penilaian</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Periode</label>
+                        <input type="text" class="form-control" name="nama_periode" id="edit_nama_periode" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tahun</label>
+                        <input type="number" class="form-control" name="tahun" id="edit_tahun" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input type="date" class="form-control" name="tanggal_mulai" id="edit_tanggal_mulai" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tanggal Selesai</label>
+                        <input type="date" class="form-control" name="tanggal_selesai" id="edit_tanggal_selesai" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deletePeriodeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus periode <strong id="delete_periode_name"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Periode yang sudah digunakan dalam penilaian tidak dapat dihapus!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="deletePeriodeForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Edit Periode Function
+function editPeriode(id) {
+    fetch(`/get-periode/${id}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('edit_nama_periode').value = data.data.nama_periode;
+                document.getElementById('edit_tahun').value = data.data.tahun;
+                document.getElementById('edit_tanggal_mulai').value = data.data.tanggal_mulai;
+                document.getElementById('edit_tanggal_selesai').value = data.data.tanggal_selesai;
+                
+                document.getElementById('editPeriodeForm').action = `/edit-periode/${id}`;
+                
+                var editModal = new bootstrap.Modal(document.getElementById('editPeriodeModal'));
+                editModal.show();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat mengambil data periode');
+        });
+}
+
+// Delete Periode Function
+function deletePeriode(id, nama) {
+    document.getElementById('delete_periode_name').textContent = nama;
+    document.getElementById('deletePeriodeForm').action = `/delete-periode/${id}`;
+    
+    var deleteModal = new bootstrap.Modal(document.getElementById('deletePeriodeModal'));
+    deleteModal.show();
+}
+
+// Form validation
+document.addEventListener('DOMContentLoaded', function() {
+    // Add form validation
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (!form.checkValidity()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    });
+    
+    // Date validation
+    const editForm = document.getElementById('editPeriodeForm');
+    if (editForm) {
+        editForm.addEventListener('submit', function(e) {
+            const startDate = new Date(document.getElementById('edit_tanggal_mulai').value);
+            const endDate = new Date(document.getElementById('edit_tanggal_selesai').value);
+            
+            if (startDate >= endDate) {
+                e.preventDefault();
+                alert('Tanggal mulai harus lebih kecil dari tanggal selesai!');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

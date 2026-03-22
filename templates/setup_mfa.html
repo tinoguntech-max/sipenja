@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block page_title %}Setup MFA (Two-Factor Authentication){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Setup Multi-Factor Authentication (MFA)</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Apa itu MFA?</strong><br>
+                    MFA menambahkan lapisan keamanan ekstra dengan memerlukan kode 6 digit dari aplikasi authenticator setiap kali login.
+                </div>
+
+                <h6 class="mt-4">Langkah 1: Install Aplikasi Authenticator</h6>
+                <p>Download salah satu aplikasi berikut di smartphone Anda:</p>
+                <ul>
+                    <li><strong>Google Authenticator</strong> (Android/iOS)</li>
+                    <li><strong>Microsoft Authenticator</strong> (Android/iOS)</li>
+                    <li><strong>Authy</strong> (Android/iOS/Desktop)</li>
+                </ul>
+
+                <hr>
+
+                <h6>Langkah 2: Scan QR Code</h6>
+                <p>Buka aplikasi authenticator dan scan QR code di bawah ini:</p>
+                
+                <div class="text-center my-4">
+                    <img src="{{ url_for('mfa_qr_code') }}" alt="QR Code" class="img-fluid" style="max-width: 300px; border: 2px solid #ddd; padding: 10px; background: white;">
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Tidak bisa scan QR code?</strong><br>
+                    Masukkan kode ini secara manual di aplikasi authenticator:<br>
+                    <code class="fs-5">{{ secret }}</code>
+                </div>
+
+                <hr>
+
+                <h6>Langkah 3: Verifikasi Kode</h6>
+                <p>Masukkan kode 6 digit yang muncul di aplikasi authenticator untuk memverifikasi setup:</p>
+
+                <form method="POST" action="{{ url_for('verify_mfa_setup') }}">
+                    <div class="row justify-content-center">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="token" class="form-label">Kode Verifikasi</label>
+                                <input type="text" 
+                                       class="form-control form-control-lg text-center" 
+                                       id="token" 
+                                       name="token" 
+                                       placeholder="000000"
+                                       maxlength="6"
+                                       pattern="[0-9]{6}"
+                                       required
+                                       autofocus
+                                       autocomplete="off">
+                                <small class="text-muted">Kode 6 digit dari aplikasi authenticator</small>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 mb-2">
+                                <i class="fas fa-check me-2"></i>Verifikasi & Aktifkan MFA
+                            </button>
+
+                            <a href="{{ url_for('pengaturan') }}" class="btn btn-secondary w-100">
+                                <i class="fas fa-times me-2"></i>Batal
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3 border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Penting!</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Simpan kode secret (<code>{{ secret }}</code>) di tempat aman sebagai backup</li>
+                    <li>Jika kehilangan akses ke aplikasi authenticator, hubungi admin untuk reset MFA</li>
+                    <li>Pastikan waktu di smartphone Anda sudah benar (sinkron dengan internet)</li>
+                    <li>Kode berubah setiap 30 detik</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-format input (only numbers)
+document.getElementById('token').addEventListener('input', function(e) {
+    this.value = this.value.replace(/[^0-9]/g, '');
+});
+</script>
+{% endblock %}

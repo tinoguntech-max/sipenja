@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block page_title %}Pengaturan Aplikasi{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Pengaturan Aplikasi Card -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Pengaturan Aplikasi</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('update_pengaturan_aplikasi') }}" method="POST">
+                    <div class="row mb-3">
+                        <label for="app_name" class="col-sm-3 col-form-label">Nama Aplikasi (Singkat)</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="app_name" name="app_name" 
+                                   value="{{ app_name }}" required maxlength="20">
+                            <small class="text-muted">Nama singkat yang ditampilkan di navbar (maksimal 20 karakter)</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <label for="app_full_name" class="col-sm-3 col-form-label">Nama Lengkap Aplikasi</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="app_full_name" name="app_full_name" 
+                                   value="{{ app_full_name }}" required maxlength="100">
+                            <small class="text-muted">Nama lengkap aplikasi untuk judul halaman dan laporan</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <label for="organization_name" class="col-sm-3 col-form-label">Nama Organisasi</label>
+                        <div class="col-sm-9">
+                            <input type="text" class="form-control" id="organization_name" name="organization_name" 
+                                   value="{{ organization_name }}" required maxlength="150">
+                            <small class="text-muted">Nama organisasi/instansi yang menggunakan aplikasi</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-sm-9 offset-sm-3">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Simpan Pengaturan
+                            </button>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Batal
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informasi</h6>
+            </div>
+            <div class="card-body">
+                <h6>Nama Aplikasi (Singkat)</h6>
+                <ul class="small">
+                    <li>Ditampilkan di navbar/header</li>
+                    <li>Maksimal 20 karakter</li>
+                    <li>Gunakan singkatan atau akronim</li>
+                    <li>Contoh: YPPK, PKG 360, dll</li>
+                </ul>
+
+                <h6 class="mt-3">Nama Lengkap Aplikasi</h6>
+                <ul class="small">
+                    <li>Digunakan untuk judul halaman</li>
+                    <li>Ditampilkan di laporan PDF/Excel</li>
+                    <li>Maksimal 100 karakter</li>
+                    <li>Contoh: Penilaian Kinerja 360° YPPK</li>
+                </ul>
+
+                <h6 class="mt-3">Nama Organisasi</h6>
+                <ul class="small">
+                    <li>Nama lengkap organisasi/instansi</li>
+                    <li>Ditampilkan di dokumen resmi</li>
+                    <li>Maksimal 150 karakter</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card border-warning mt-3">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Perhatian</h6>
+            </div>
+            <div class="card-body">
+                <p class="small mb-0">
+                    Perubahan pengaturan akan langsung diterapkan ke seluruh aplikasi. 
+                    Pastikan nama yang digunakan sudah sesuai sebelum menyimpan.
+                </p>
+            </div>
+        </div>
+
+        <div class="card border-secondary mt-3">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0"><i class="fas fa-eye me-2"></i>Preview</h6>
+            </div>
+            <div class="card-body">
+                <p class="small mb-1"><strong>Navbar:</strong></p>
+                <p class="small text-muted" id="preview-navbar">{{ app_name }}</p>
+                
+                <p class="small mb-1 mt-2"><strong>Judul Halaman:</strong></p>
+                <p class="small text-muted" id="preview-title">{{ app_full_name }}</p>
+                
+                <p class="small mb-1 mt-2"><strong>Organisasi:</strong></p>
+                <p class="small text-muted" id="preview-org">{{ organization_name }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Live preview
+document.getElementById('app_name').addEventListener('input', function(e) {
+    document.getElementById('preview-navbar').textContent = e.target.value || '(kosong)';
+});
+
+document.getElementById('app_full_name').addEventListener('input', function(e) {
+    document.getElementById('preview-title').textContent = e.target.value || '(kosong)';
+});
+
+document.getElementById('organization_name').addEventListener('input', function(e) {
+    document.getElementById('preview-org').textContent = e.target.value || '(kosong)';
+});
+</script>
+{% endblock %}

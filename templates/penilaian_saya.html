@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+
+{% block page_title %}Penilaian Saya{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-star me-2"></i>Hasil Penilaian Kinerja 360°</h5>
+                {% if periode_aktif %}
+                <small class="text-muted">Periode: {{ periode_aktif.nama_periode }}</small>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if not periode_aktif %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Tidak ada periode penilaian yang aktif saat ini.
+                </div>
+                {% elif not penilaian_data %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Belum ada penilaian untuk periode ini.
+                </div>
+                {% else %}
+                
+                <!-- Summary Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h4 id="rata-rata-keseluruhan">-</h4>
+                                <small>Rata-rata Keseluruhan</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4 id="total-penilai">{{ penilaian_data|length }}</h4>
+                                <small>Total Penilaian</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h4 id="nilai-tertinggi">-</h4>
+                                <small>Nilai Tertinggi</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4 id="nilai-terendah">-</h4>
+                                <small>Nilai Terendah</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Grafik Penilaian per Kategori</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="kategoriChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Penilaian per Jenis Penilai</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="jenisPenilaiChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Predikat Kinerja -->
+                <div class="card mb-4" style="border-left: 5px solid #007bff;">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0">
+                            <i class="fas fa-award me-2 text-primary"></i>Predikat Kinerja
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <table class="table table-borderless mb-0">
+                                    <tbody>
+                                        <tr>
+                                            <td width="200"><strong>Praktik Kinerja</strong></td>
+                                            <td width="20">:</td>
+                                            <td>
+                                                <span class="badge bg-success" id="praktik-kinerja">Sesuai Ekspektasi</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Perilaku Kerja</strong></td>
+                                            <td>:</td>
+                                            <td>
+                                                <span class="badge bg-success" id="perilaku-kerja">Sesuai Ekspektasi</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Predikat Kinerja</strong></td>
+                                            <td>:</td>
+                                            <td>
+                                                <h4 class="mb-0">
+                                                    <span class="badge" id="predikat-badge" style="font-size: 1.2rem;">-</span>
+                                                </h4>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="alert alert-info mb-0">
+                                    <small>
+                                        <strong>Keterangan Predikat:</strong><br>
+                                        4.5 - 5.0 = Sangat Baik<br>
+                                        3.5 - 4.4 = Baik<br>
+                                        2.5 - 3.4 = Cukup<br>
+                                        1.5 - 2.4 = Kurang<br>
+                                        &lt; 1.5 = Sangat Kurang
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="alert alert-light mb-0">
+                            <small>
+                                <strong>Catatan:</strong>
+                                <ol class="mb-0">
+                                    <li>Predikat kinerja berdasarkan rata-rata nilai keseluruhan dari penilaian 360°</li>
+                                    <li>Penilaian mencakup aspek kompetensi, kinerja, dan sikap kerja</li>
+                                    <li>Dokumen ini dapat digunakan untuk konversi Angka Kredit di e-Kinerja BKN</li>
+                                </ol>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail Penilaian -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">Detail Penilaian</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="penilaianTable">
+                                <thead>
+                                    <tr>
+                                        <th>Kriteria</th>
+                                        <th>Kategori</th>
+                                        <th>Penilai</th>
+                                        <th>Jenis Penilai</th>
+                                        <th>Nilai</th>
+                                        <th>Komentar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in penilaian_data %}
+                                    <tr>
+                                        <td>{{ item.kriteria }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ item.kategori|title }}</span>
+                                        </td>
+                                        <td>{{ item.penilai }}</td>
+                                        <td>
+                                            {% if item.jenis_penilai == 'atasan' %}
+                                                <span class="badge bg-primary">Atasan</span>
+                                            {% elif item.jenis_penilai == 'rekan' %}
+                                                <span class="badge bg-success">Rekan</span>
+                                            {% elif item.jenis_penilai == 'bawahan' %}
+                                                <span class="badge bg-warning">Bawahan</span>
+                                            {% else %}
+                                                <span class="badge bg-info">Diri Sendiri</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-2">{{ item.nilai }}</span>
+                                                <div class="progress" style="width: 60px; height: 8px;">
+                                                    <div class="progress-bar 
+                                                        {% if item.nilai >= 4 %}bg-success
+                                                        {% elif item.nilai >= 3 %}bg-warning
+                                                        {% else %}bg-danger{% endif %}" 
+                                                        style="width: {{ (item.nilai / 5) * 100 }}%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if item.komentar %}
+                                                <button class="btn btn-sm btn-outline-info" 
+                                                        data-bs-toggle="tooltip" 
+                                                        title="{{ item.komentar }}">
+                                                    <i class="fas fa-comment"></i>
+                                                </button>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-end mt-3">
+                    <button class="btn btn-success" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf me-2"></i>Export PDF
+                    </button>
+                    <button class="btn btn-primary" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Print
+                    </button>
+                </div>
+
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    {% if penilaian_data %}
+    // Calculate statistics
+    const penilaianData = {{ penilaian_data | tojson }};
+    const nilaiArray = penilaianData.map(item => item.nilai);
+    const rataRata = (nilaiArray.reduce((a, b) => a + b, 0) / nilaiArray.length).toFixed(1);
+    const nilaiTertinggi = Math.max(...nilaiArray);
+    const nilaiTerendah = Math.min(...nilaiArray);
+    
+    document.getElementById('rata-rata-keseluruhan').textContent = rataRata;
+    document.getElementById('nilai-tertinggi').textContent = nilaiTertinggi;
+    document.getElementById('nilai-terendah').textContent = nilaiTerendah;
+    
+    // Hitung Predikat Kinerja
+    const rataRataFloat = parseFloat(rataRata);
+    let predikat = '';
+    let badgeClass = '';
+    
+    if (rataRataFloat >= 4.5) {
+        predikat = 'SANGAT BAIK';
+        badgeClass = 'bg-success';
+    } else if (rataRataFloat >= 3.5) {
+        predikat = 'BAIK';
+        badgeClass = 'bg-primary';
+    } else if (rataRataFloat >= 2.5) {
+        predikat = 'CUKUP';
+        badgeClass = 'bg-warning';
+    } else if (rataRataFloat >= 1.5) {
+        predikat = 'KURANG';
+        badgeClass = 'bg-danger';
+    } else {
+        predikat = 'SANGAT KURANG';
+        badgeClass = 'bg-dark';
+    }
+    
+    const predikatBadge = document.getElementById('predikat-badge');
+    predikatBadge.textContent = predikat;
+    predikatBadge.className = 'badge ' + badgeClass;
+    predikatBadge.style.fontSize = '1.2rem';
+    
+    // Update Praktik dan Perilaku Kerja berdasarkan predikat
+    const praktikBadge = document.getElementById('praktik-kinerja');
+    const perilakuBadge = document.getElementById('perilaku-kerja');
+    
+    if (rataRataFloat >= 4.5) {
+        // SANGAT BAIK
+        praktikBadge.textContent = 'Melampaui Ekspektasi';
+        praktikBadge.className = 'badge bg-success';
+        perilakuBadge.textContent = 'Melampaui Ekspektasi';
+        perilakuBadge.className = 'badge bg-success';
+    } else if (rataRataFloat >= 3.5) {
+        // BAIK
+        praktikBadge.textContent = 'Sesuai Ekspektasi';
+        praktikBadge.className = 'badge bg-success';
+        perilakuBadge.textContent = 'Sesuai Ekspektasi';
+        perilakuBadge.className = 'badge bg-success';
+    } else if (rataRataFloat >= 2.5) {
+        // CUKUP
+        praktikBadge.textContent = 'Cukup Sesuai Ekspektasi';
+        praktikBadge.className = 'badge bg-warning';
+        perilakuBadge.textContent = 'Cukup Sesuai Ekspektasi';
+        perilakuBadge.className = 'badge bg-warning';
+    } else if (rataRataFloat >= 1.5) {
+        // KURANG
+        praktikBadge.textContent = 'Di Bawah Ekspektasi';
+        praktikBadge.className = 'badge bg-danger';
+        perilakuBadge.textContent = 'Di Bawah Ekspektasi';
+        perilakuBadge.className = 'badge bg-danger';
+    } else {
+        // SANGAT KURANG
+        praktikBadge.textContent = 'Jauh Di Bawah Ekspektasi';
+        praktikBadge.className = 'badge bg-dark';
+        perilakuBadge.textContent = 'Jauh Di Bawah Ekspektasi';
+        perilakuBadge.className = 'badge bg-dark';
+    }
+    
+    // Group by kategori
+    const kategoriData = {};
+    penilaianData.forEach(item => {
+        if (!kategoriData[item.kategori]) {
+            kategoriData[item.kategori] = [];
+        }
+        kategoriData[item.kategori].push(item.nilai);
+    });
+    
+    const kategoriLabels = Object.keys(kategoriData);
+    const kategoriValues = kategoriLabels.map(kategori => {
+        const values = kategoriData[kategori];
+        return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+    });
+    
+    // Chart per kategori
+    const ctx1 = document.getElementById('kategoriChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: kategoriLabels.map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+            datasets: [{
+                label: 'Rata-rata Nilai',
+                data: kategoriValues,
+                backgroundColor: ['#007bff', '#28a745', '#ffc107'],
+                borderColor: ['#0056b3', '#1e7e34', '#e0a800'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 5
+                }
+            }
+        }
+    });
+    
+    // Group by jenis penilai
+    const jenisPenilaiData = {};
+    penilaianData.forEach(item => {
+        if (!jenisPenilaiData[item.jenis_penilai]) {
+            jenisPenilaiData[item.jenis_penilai] = [];
+        }
+        jenisPenilaiData[item.jenis_penilai].push(item.nilai);
+    });
+    
+    const jenisLabels = Object.keys(jenisPenilaiData);
+    const jenisValues = jenisLabels.map(jenis => {
+        const values = jenisPenilaiData[jenis];
+        return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+    });
+    
+    // Chart per jenis penilai
+    const ctx2 = document.getElementById('jenisPenilaiChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: jenisLabels.map(j => j.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())),
+            datasets: [{
+                data: jenisValues,
+                backgroundColor: ['#007bff', '#28a745', '#ffc107', '#17a2b8'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true
+        }
+    });
+    {% endif %}
+});
+
+function exportToPDF() {
+    // Get current user ID from session (will be passed from backend)
+    const userId = {{ session.user_id }};
+    
+    // Show loading
+    const btn = event.target.closest('button');
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Membuat PDF...';
+    
+    // Create a temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = `/export-penilaian-saya-pdf/${userId}`;
+    link.download = ''; // This will use the filename from the server
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Reset button after delay
+    setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }, 2000);
+}
+</script>
+{% endblock %}

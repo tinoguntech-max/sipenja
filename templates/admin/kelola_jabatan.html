@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block page_title %}Kelola Jabatan{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Kelola Jabatan</h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addJabatanModal">
+                    <i class="fas fa-plus me-2"></i>Tambah Jabatan
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Jabatan</th>
+                                <th>Level</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for jab in jabatan_list %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ jab.nama_jabatan }}</td>
+                                <td>{{ jab.level or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if jab.aktif else 'secondary' }}">
+                                        {{ 'Aktif' if jab.aktif else 'Nonaktif' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editJabatan({{ jab.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteJabatan({{ jab.id }}, '{{ jab.nama_jabatan }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Jabatan Modal -->
+<div class="modal fade" id="addJabatanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tambah Jabatan Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="/add-jabatan">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Jabatan</label>
+                        <input type="text" class="form-control" name="nama_jabatan" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Level (Opsional)</label>
+                        <input type="text" class="form-control" name="level" placeholder="Contoh: Manager, Staff, dll">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Jabatan Modal -->
+<div class="modal fade" id="editJabatanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Jabatan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" id="editJabatanForm">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Jabatan</label>
+                        <input type="text" class="form-control" id="edit_nama_jabatan" name="nama_jabatan" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Level (Opsional)</label>
+                        <input type="text" class="form-control" id="edit_level" name="level" placeholder="Contoh: Manager, Staff, dll">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="edit_aktif" name="aktif" required>
+                            <option value="true">Aktif</option>
+                            <option value="false">Nonaktif</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteJabatanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus jabatan <strong id="delete_jabatan_name"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Jabatan yang masih digunakan tidak dapat dihapus!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="deleteJabatanForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editJabatan(id) {
+    fetch(`/get-jabatan/${id}`)
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                const data = result.data;
+                document.getElementById('edit_nama_jabatan').value = data.nama_jabatan;
+                document.getElementById('edit_level').value = data.level;
+                document.getElementById('edit_aktif').value = data.aktif ? 'true' : 'false';
+                
+                document.getElementById('editJabatanForm').action = `/update-jabatan/${data.id}`;
+                
+                var editModal = new bootstrap.Modal(document.getElementById('editJabatanModal'));
+                editModal.show();
+            } else {
+                alert('Error: ' + result.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat mengambil data jabatan');
+        });
+}
+
+function deleteJabatan(id, nama) {
+    document.getElementById('delete_jabatan_name').textContent = nama;
+    document.getElementById('deleteJabatanForm').action = `/delete-jabatan/${id}`;
+    
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteJabatanModal'));
+    deleteModal.show();
+}
+</script>
+{% endblock %}

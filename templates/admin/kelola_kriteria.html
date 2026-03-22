@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block page_title %}Kelola Kriteria{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Kelola Kriteria Penilaian</h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addKriteriaModal">
+                    <i class="fas fa-plus me-2"></i>Tambah Kriteria
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="kriteriaTable">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Kriteria</th>
+                                <th>Kategori</th>
+                                <th>Untuk Jabatan</th>
+                                <th>Bobot</th>
+                                <th>Deskripsi</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for k in kriteria %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ k.nama_kriteria }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'primary' if k.kategori == 'kompetensi' else 'success' if k.kategori == 'kinerja' else 'warning' }}">
+                                        {{ k.kategori|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if k.jabatan %}
+                                        <span class="badge bg-info">{{ k.jabatan.nama_jabatan }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Semua Jabatan</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ k.bobot }}</td>
+                                <td>
+                                    {% if k.deskripsi %}
+                                        <button class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" title="{{ k.deskripsi }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="editKriteria({{ k.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteKriteria({{ k.id }}, '{{ k.nama_kriteria }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Kriteria Modal -->
+<div class="modal fade" id="addKriteriaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="/add-kriteria">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tambah Kriteria Penilaian</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Kriteria</label>
+                        <input type="text" class="form-control" name="nama_kriteria" placeholder="Contoh: Kemampuan Komunikasi" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Untuk Jabatan</label>
+                        <select class="form-select" name="jabatan_id">
+                            <option value="semua">Semua Jabatan</option>
+                            {% for jab in jabatan_list %}
+                            <option value="{{ jab.id }}">{{ jab.nama_jabatan }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Pilih jabatan spesifik atau "Semua Jabatan" untuk kriteria umum</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kategori</label>
+                        <select class="form-select" name="kategori" required>
+                            <option value="">Pilih Kategori</option>
+                            <option value="kompetensi">Kompetensi</option>
+                            <option value="kinerja">Kinerja</option>
+                            <option value="sikap">Sikap</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Bobot</label>
+                        <input type="number" class="form-control" name="bobot" step="0.1" min="0.1" max="5" value="1.0" required>
+                        <small class="text-muted">Bobot penilaian (0.1 - 5.0)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deskripsi</label>
+                        <textarea class="form-control" name="deskripsi" rows="3" placeholder="Deskripsi kriteria penilaian..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Kriteria Modal -->
+<div class="modal fade" id="editKriteriaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="editKriteriaForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Kriteria Penilaian</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Kriteria</label>
+                        <input type="text" class="form-control" name="nama_kriteria" id="edit_nama_kriteria" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Untuk Jabatan</label>
+                        <select class="form-select" name="jabatan_id" id="edit_jabatan_id">
+                            <option value="semua">Semua Jabatan</option>
+                            {% for jab in jabatan_list %}
+                            <option value="{{ jab.id }}">{{ jab.nama_jabatan }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Pilih jabatan spesifik atau "Semua Jabatan" untuk kriteria umum</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kategori</label>
+                        <select class="form-select" name="kategori" id="edit_kategori" required>
+                            <option value="">Pilih Kategori</option>
+                            <option value="kompetensi">Kompetensi</option>
+                            <option value="kinerja">Kinerja</option>
+                            <option value="sikap">Sikap</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Bobot</label>
+                        <input type="number" class="form-control" name="bobot" id="edit_bobot" step="0.1" min="0.1" max="5" required>
+                        <small class="text-muted">Bobot penilaian (0.1 - 5.0)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deskripsi</label>
+                        <textarea class="form-control" name="deskripsi" id="edit_deskripsi" rows="3" placeholder="Deskripsi kriteria penilaian..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteKriteriaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Konfirmasi Hapus</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menghapus kriteria <strong id="delete_kriteria_name"></strong>?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Kriteria yang sudah digunakan dalam penilaian tidak dapat dihapus!
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <form method="POST" id="deleteKriteriaForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Initialize tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+
+// Edit Kriteria Function
+function editKriteria(id) {
+    fetch(`/get-kriteria/${id}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('edit_nama_kriteria').value = data.data.nama_kriteria;
+                document.getElementById('edit_kategori').value = data.data.kategori;
+                document.getElementById('edit_bobot').value = data.data.bobot;
+                document.getElementById('edit_deskripsi').value = data.data.deskripsi;
+                document.getElementById('edit_jabatan_id').value = data.data.jabatan_id || 'semua';
+                
+                document.getElementById('editKriteriaForm').action = `/edit-kriteria/${id}`;
+                
+                var editModal = new bootstrap.Modal(document.getElementById('editKriteriaModal'));
+                editModal.show();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat mengambil data kriteria');
+        });
+}
+
+// Delete Kriteria Function
+function deleteKriteria(id, nama) {
+    document.getElementById('delete_kriteria_name').textContent = nama;
+    document.getElementById('deleteKriteriaForm').action = `/delete-kriteria/${id}`;
+    
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteKriteriaModal'));
+    deleteModal.show();
+}
+
+// Form validation
+document.addEventListener('DOMContentLoaded', function() {
+    // Add form validation
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (!form.checkValidity()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    });
+});
+</script>
+{% endblock %}

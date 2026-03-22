@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block page_title %}Backup & Restore Database{% endblock %}
+
+{% block content %}
+<!-- Debug Info (remove after testing) -->
+<!-- db_type: {{ db_type }} -->
+
+<!-- Database Type Info -->
+<div class="alert alert-info mb-4">
+    <i class="fas fa-database me-2"></i>
+    <strong>Database Aktif:</strong> 
+    {% if db_type == 'mysql' %}
+        <span class="badge bg-success">MySQL</span>
+    {% else %}
+        <span class="badge bg-primary">SQLite</span>
+    {% endif %}
+    <small class="ms-2 text-muted">(db_type: {{ db_type }})</small>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <!-- Create Backup Card -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-download me-2"></i>Buat Backup Database</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Backup database secara berkala untuk mengamankan data. File backup akan disimpan dengan timestamp.
+                </p>
+                
+                {% if db_type == 'mysql' %}
+                <!-- MySQL Backup -->
+                <form action="{{ url_for('create_mysql_backup') }}" method="POST" onsubmit="return confirm('Yakin ingin membuat backup MySQL?');">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-download me-2"></i>Buat Backup MySQL Sekarang
+                    </button>
+                </form>
+                {% else %}
+                <!-- SQLite Backup -->
+                <form action="{{ url_for('create_backup') }}" method="POST" onsubmit="return confirm('Yakin ingin membuat backup database?');">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-download me-2"></i>Buat Backup SQLite Sekarang
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- MySQL Backups (if using MySQL) -->
+        {% if db_type == 'mysql' %}
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-database me-2"></i>Backup MySQL</h5>
+            </div>
+            <div class="card-body">
+                {% if mysql_backups %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>No</th>
+                                <th>Nama File</th>
+                                <th>Ukuran</th>
+                                <th>Tanggal Dibuat</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for backup in mysql_backups %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    <i class="fas fa-file-code me-2 text-success"></i>
+                                    {{ backup.filename }}
+                                </td>
+                                <td>{{ backup.size }} KB</td>
+                                <td>{{ backup.created }}</td>
+                                <td>
+                                    <a href="{{ url_for('download_backup', filename=backup.filename) }}" 
+                                       class="btn btn-sm btn-success" title="Download">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <form action="{{ url_for('restore_mysql_backup', filename=backup.filename) }}" 
+                                          method="POST" style="display: inline;"
+                                          onsubmit="return confirm('PERINGATAN: Restore akan mengganti semua data MySQL saat ini!\n\nLanjutkan?');">
+                                        <button type="submit" class="btn btn-sm btn-warning" title="Restore">
+                                            <i class="fas fa-upload"></i>
+                                        </button>
+                                    </form>
+                                    <form action="{{ url_for('delete_backup', filename=backup.filename) }}" 
+                                          method="POST" style="display: inline;"
+                                          onsubmit="return confirm('Yakin ingin menghapus backup ini?');">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Belum ada backup MySQL. Klik tombol "Buat Backup MySQL Sekarang" untuk membuat backup pertama.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- SQLite Backups -->
+        <div class="card mb-4">
+            <div class="card-header {% if db_type == 'sqlite' %}bg-primary text-white{% else %}bg-secondary text-white{% endif %}">
+                <h5 class="mb-0"><i class="fas fa-database me-2"></i>Backup SQLite {% if db_type == 'mysql' %}(Legacy){% endif %}</h5>
+            </div>
+            <div class="card-body">
+                {% if sqlite_backups %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>No</th>
+                                <th>Nama File</th>
+                                <th>Ukuran</th>
+                                <th>Tanggal Dibuat</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for backup in sqlite_backups %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    <i class="fas fa-database me-2 text-primary"></i>
+                                    {{ backup.filename }}
+                                </td>
+                                <td>{{ backup.size }} KB</td>
+                                <td>{{ backup.created }}</td>
+                                <td>
+                                    <a href="{{ url_for('download_backup', filename=backup.filename) }}" 
+                                       class="btn btn-sm btn-success" title="Download">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <form action="{{ url_for('delete_backup', filename=backup.filename) }}" 
+                                          method="POST" style="display: inline;"
+                                          onsubmit="return confirm('Yakin ingin menghapus backup ini?');">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Tidak ada backup SQLite.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Restore Database Card (SQLite only) -->
+        {% if db_type == 'sqlite' %}
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>Restore Database SQLite</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Perhatian!</strong> Restore akan mengganti database saat ini dengan file backup yang dipilih. 
+                    Backup otomatis akan dibuat sebelum restore.
+                </div>
+                <form action="{{ url_for('restore_backup') }}" method="POST" enctype="multipart/form-data" 
+                      onsubmit="return confirm('PERINGATAN: Restore akan mengganti semua data saat ini!\n\nBackup otomatis akan dibuat terlebih dahulu.\n\nLanjutkan?');">
+                    <div class="mb-3">
+                        <label for="backup_file" class="form-label">Pilih File Backup (.db)</label>
+                        <input type="file" class="form-control" id="backup_file" name="backup_file" 
+                               accept=".db" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-upload me-2"></i>Restore Database
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Info Card -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Tips Backup</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Buat backup secara berkala (minimal 1x seminggu)</li>
+                    <li>Simpan backup di lokasi yang aman (cloud storage, external drive)</li>
+                    <li>Beri nama backup yang jelas dengan tanggal</li>
+                    <li>Test restore backup secara berkala</li>
+                    <li>Jangan hapus backup lama terlalu cepat</li>
+                    {% if db_type == 'mysql' %}
+                    <li><strong>MySQL:</strong> Backup format SQL dapat di-restore di server lain</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Peringatan</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Restore akan mengganti semua data saat ini</li>
+                    <li>Pastikan file backup valid sebelum restore</li>
+                    {% if db_type == 'mysql' %}
+                    <li>Backup MySQL otomatis dibuat sebelum restore</li>
+                    {% else %}
+                    <li>Backup otomatis dibuat sebelum restore</li>
+                    {% endif %}
+                    <li>Jangan restore saat ada user yang sedang input data</li>
+                    <li>Koordinasikan dengan tim sebelum restore</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
